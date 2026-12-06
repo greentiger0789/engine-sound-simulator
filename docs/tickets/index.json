@@ -270,5 +270,29 @@
     "milestone": "M1",
     "depends_on": [33],
     "file": "docs/tickets/034-typescript-7-dual-toolchain.md"
+  },
+  {
+    "id": 35,
+    "slug": "drivetrain-realistic-tuning",
+    "title": "ドライブトレインの現実的な車両プロファイル・クラッチ容量・エンブレ強化",
+    "milestone": "M6",
+    "depends_on": [24, 32],
+    "file": "docs/tickets/035-drivetrain-realistic-tuning.md"
+  },
+  {
+    "id": 36,
+    "slug": "audio-realism-and-exhaust-harmonics",
+    "title": "燃焼負荷連携と多段排気共鳴・吸気脈動による音質向上",
+    "milestone": "M6",
+    "depends_on": [18, 24],
+    "file": "docs/tickets/036-audio-realism-and-exhaust-harmonics.md"
+  },
+  {
+    "id": 37,
+    "slug": "engine-braking-and-overrun-sound",
+    "title": "エンジンブレーキ時のオーバーラン音・レブリミット音響の自然化",
+    "milestone": "M6",
+    "depends_on": [35, 36],
+    "file": "docs/tickets/037-engine-braking-and-overrun-sound.md"
   }
 ]

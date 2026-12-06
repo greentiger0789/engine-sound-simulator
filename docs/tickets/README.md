@@ -48,6 +48,9 @@
 | 32  | M6             | [ギア6（6速）の追加とトランスミッション整合](032-sixth-gear-addition.md)  | 24             | N          |
 | 33  | M1             | [Node.js 26 最新版へのランタイム更新](033-node26-latest-update.md)        | 26             | J          |
 | 34  | M1             | [TypeScript 7 / 6 の公式併用移行](034-typescript-7-dual-toolchain.md)     | 33             | J          |
+| 35  | M6             | [ドライブトレイン現実化（クラッチ/エンブレ/車両別設定）](035-drivetrain-realistic-tuning.md) | 24, 32 | O |
+| 36  | M6             | [音質向上（燃焼負荷連携/多段排気共鳴/吸気脈動）](036-audio-realism-and-exhaust-harmonics.md) | 18, 24 | P |
+| 37  | M6             | [オーバーラン音・レブリミット音響の自然化](037-engine-braking-and-overrun-sound.md) | 35, 36 | O+P |
 
 ## DAG と並行レーン
 
@@ -92,6 +95,12 @@ flowchart LR
   T29[29] --> T30[30]
   T24[24] --> T31[31]
   T24[24] --> T32[32]
+  T24[24] --> T35[35]
+  T32[32] --> T35[35]
+  T18[18] --> T36[36]
+  T24[24] --> T36[36]
+  T35[35] --> T37[37]
+  T36[36] --> T37[37]
 ```
 
 レーンAは基盤を直列に確定する。M2以降は、依存が verified になった時点で C/D や、M4の関連作業を部分的に並行化できる。レーンIとJは機能DAGと独立した開発基盤更新である。Ticket 25は現在 blocked であり、Ticket 26/33/34は現行ESLint経路を維持する。Ticket 34はTypeScript 7を型検査に、TypeScript 6 APIをESLint互換用に使う。Ticket 25のlint経路へ移行する場合は別途依存関係と互換性を見直し、Ticket 34と同時に実装しない。DAGにない共有ファイルを同時に編集する場合は、一方を小さな先行PRにする。
