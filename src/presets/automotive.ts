@@ -1,3 +1,4 @@
+import { PASSENGER_CAR_DRIVETRAIN_CONFIG } from "../engine/drivetrain";
 import type { EnginePreset } from "./single-cylinder";
 
 const automotiveModelDefaults = {
@@ -69,6 +70,7 @@ export const vSixPreset: EnginePreset = {
       },
     ],
   },
+  drivetrain: PASSENGER_CAR_DRIVETRAIN_CONFIG,
 };
 
 export const vEightPreset: EnginePreset = {
@@ -132,6 +134,7 @@ export const vEightPreset: EnginePreset = {
       },
     ],
   },
+  drivetrain: PASSENGER_CAR_DRIVETRAIN_CONFIG,
 };
 
 export const automotivePresets: readonly EnginePreset[] = [

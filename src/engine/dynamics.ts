@@ -156,6 +156,7 @@ export class RotationalDynamics {
   private requestedThrottle = 0;
   private effectiveLoadTorqueValue: number;
   private requestedLoadTorque: number;
+  private externalTorqueNm = 0;
   private driveTorqueMultiplier = 1;
   private accumulatorSeconds = 0;
 
@@ -226,6 +227,15 @@ export class RotationalDynamics {
   public setLoadTorque(loadTorqueNm: number): void {
     requireNonNegative("loadTorqueNm", loadTorqueNm);
     this.requestedLoadTorque = loadTorqueNm;
+  }
+
+  /**
+   * Sets an instantaneous external torque (e.g. from a coupled drivetrain).
+   * Positive values assist rotation (engine braking); negative values resist it.
+   */
+  public setExternalTorqueNm(externalTorqueNm: number): void {
+    requireFinite("externalTorqueNm", externalTorqueNm);
+    this.externalTorqueNm = externalTorqueNm;
   }
 
   /**
@@ -345,7 +355,11 @@ export class RotationalDynamics {
       this.options.viscousFrictionNmPerRadPerSec * this.angularVelocity;
     requireFinite("friction torque", frictionTorque);
     const netTorque =
-      driveTorque + idleTorque - frictionTorque - nextEffectiveLoadTorque;
+      driveTorque +
+      idleTorque -
+      frictionTorque -
+      nextEffectiveLoadTorque +
+      this.externalTorqueNm;
     requireFinite("net torque", netTorque);
     const acceleration = netTorque / this.config.inertiaKgM2;
     requireFinite("angular acceleration", acceleration);

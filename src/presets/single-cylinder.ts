@@ -1,4 +1,8 @@
 import type { EngineConfig } from "../engine/config";
+import {
+  LIGHTWEIGHT_MOTORCYCLE_DRIVETRAIN_CONFIG,
+  type DrivetrainConfig,
+} from "../engine/drivetrain";
 
 export interface EnginePreset {
   readonly metadata: {
@@ -7,6 +11,7 @@ export interface EnginePreset {
     readonly description: string;
   };
   readonly config: EngineConfig;
+  readonly drivetrain: DrivetrainConfig;
 }
 
 /**
@@ -47,6 +52,7 @@ export const singleCylinderPreset: EnginePreset = {
     combustionVariation: { seed: 0x16c0ffee, amplitude: 0.06, width: 0.04 },
     mechanical: { gain: 0.035, orders: [1, 2] },
   },
+  drivetrain: LIGHTWEIGHT_MOTORCYCLE_DRIVETRAIN_CONFIG,
 };
 
 /**
@@ -87,6 +93,7 @@ export const twoStrokeSingleCylinderPreset: EnginePreset = {
     combustionVariation: { seed: 0x16c0ffee, amplitude: 0.06, width: 0.04 },
     mechanical: { gain: 0.035, orders: [1, 2] },
   },
+  drivetrain: LIGHTWEIGHT_MOTORCYCLE_DRIVETRAIN_CONFIG,
 };
 
 export const SINGLE_CYLINDER_PRESET = singleCylinderPreset;

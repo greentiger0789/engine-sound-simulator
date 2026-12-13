@@ -115,6 +115,20 @@ describe("RotationalDynamics", () => {
     expect(loaded.getState().effectiveLoadTorqueNm).toBeCloseTo(12, 8);
   });
 
+  it("supports signed external torque for engine braking without breaking loadTorqueNm", () => {
+    const free = dynamics({ initialRpm: 3000 });
+    const assisted = dynamics({ initialRpm: 3000 });
+    const resisted = dynamics({ initialRpm: 3000 });
+    assisted.setExternalTorqueNm(25);
+    resisted.setExternalTorqueNm(-15);
+    free.advanceFrames(48_000, 48_000);
+    assisted.advanceFrames(48_000, 48_000);
+    resisted.advanceFrames(48_000, 48_000);
+    expect(assisted.getState().rpm).toBeGreaterThan(free.getState().rpm + 500);
+    expect(resisted.getState().rpm).toBeLessThan(free.getState().rpm - 200);
+    expect(assisted.getState().effectiveLoadTorqueNm).toBe(0);
+  });
+
   it("uses a bounded combustion-drive multiplier without cutting idle assist", () => {
     const driven = dynamics({ initialRpm: 3000, idleGainNmPerRadPerSec: 0 });
     const cut = dynamics({ initialRpm: 3000, idleGainNmPerRadPerSec: 0 });
@@ -199,6 +213,10 @@ describe("RotationalDynamics", () => {
     expect(() => model.setThrottle(1.001)).toThrow(RangeError);
     expect(() => model.setThrottle(Number.NaN)).toThrow(RangeError);
     expect(() => model.setLoadTorque(Number.POSITIVE_INFINITY)).toThrow(
+      RangeError,
+    );
+    expect(() => model.setExternalTorqueNm(Number.NaN)).toThrow(RangeError);
+    expect(() => model.setExternalTorqueNm(Number.POSITIVE_INFINITY)).toThrow(
       RangeError,
     );
     expect(() => dynamics({ loadLagSeconds: 0 })).toThrow(RangeError);
