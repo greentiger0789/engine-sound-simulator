@@ -1,3 +1,4 @@
+import { SPORT_MOTORCYCLE_DRIVETRAIN_CONFIG } from "../engine/drivetrain";
 import type { EnginePreset } from "./single-cylinder";
 
 const modelConfigDefaults = {
@@ -52,6 +53,7 @@ export const parallelTwin360Preset: EnginePreset = {
       },
     ],
   },
+  drivetrain: SPORT_MOTORCYCLE_DRIVETRAIN_CONFIG,
 };
 
 export const parallelTwin180Preset: EnginePreset = {
@@ -77,6 +79,7 @@ export const parallelTwin180Preset: EnginePreset = {
       },
     ],
   },
+  drivetrain: SPORT_MOTORCYCLE_DRIVETRAIN_CONFIG,
 };
 
 export const parallelTwin270Preset: EnginePreset = {
@@ -102,6 +105,7 @@ export const parallelTwin270Preset: EnginePreset = {
       },
     ],
   },
+  drivetrain: SPORT_MOTORCYCLE_DRIVETRAIN_CONFIG,
 };
 
 export const evenlySpacedTriplePreset: EnginePreset = {
@@ -133,6 +137,7 @@ export const evenlySpacedTriplePreset: EnginePreset = {
       },
     ],
   },
+  drivetrain: SPORT_MOTORCYCLE_DRIVETRAIN_CONFIG,
 };
 
 export const evenlySpacedFourPreset: EnginePreset = {
@@ -170,6 +175,7 @@ export const evenlySpacedFourPreset: EnginePreset = {
       },
     ],
   },
+  drivetrain: SPORT_MOTORCYCLE_DRIVETRAIN_CONFIG,
 };
 
 export const multiCylinderPresets: readonly EnginePreset[] = [

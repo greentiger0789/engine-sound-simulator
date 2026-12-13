@@ -469,16 +469,22 @@ test("runs the product audio controls without creating audio before the user sta
     .toBe(true);
 
   const vehicleMass = page.getByLabel("Vehicle mass (kg)");
+  const maxClutchTorque = page.getByLabel("Max clutch torque (N m)");
   const firstGearRatio = page.getByLabel("Gear 1 ratio");
   const sixthGearRatio = page.getByLabel("Gear 6 ratio");
   const applyDrivetrain = page.getByRole("button", {
     name: "Apply drivetrain settings",
   });
-  await expect(sixthGearRatio).toHaveValue("2.8");
+  await expect(sixthGearRatio).toHaveValue("5");
+  await expect(maxClutchTorque).toHaveValue("300");
   await vehicleMass.fill("-1");
   await applyDrivetrain.click();
   await expect(page.getByRole("alert")).toContainText(/mass/i);
   await vehicleMass.fill("1200");
+  await maxClutchTorque.fill("-5");
+  await applyDrivetrain.click();
+  await expect(page.getByRole("alert")).toContainText(/maxClutchTorqueNm/i);
+  await maxClutchTorque.fill("350");
   await firstGearRatio.fill("-0.5");
   await applyDrivetrain.click();
   await expect(page.getByRole("alert")).toContainText(/ratio/i);
@@ -486,7 +492,18 @@ test("runs the product audio controls without creating audio before the user sta
   await applyDrivetrain.click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(vehicleMass).toHaveValue("1200");
+  await expect(maxClutchTorque).toHaveValue("350");
   await expect(firstGearRatio).toHaveValue("3.2");
+
+  // Switching to an automotive preset applies passenger-car drivetrain defaults
+  await page.getByLabel("Preset").selectOption("even-fire-v8-model");
+  await expect(vehicleMass).toHaveValue("1450");
+  await expect(maxClutchTorque).toHaveValue("400");
+  await expect(sixthGearRatio).toHaveValue("2.5");
+  await page.getByLabel("Preset").selectOption("single-cylinder-model");
+  await expect(vehicleMass).toHaveValue("190");
+  await expect(maxClutchTorque).toHaveValue("300");
+  await expect(sixthGearRatio).toHaveValue("5");
 
   await page
     .getByRole("combobox", { name: "Gear", exact: true })

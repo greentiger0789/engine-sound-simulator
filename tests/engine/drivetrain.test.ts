@@ -3,12 +3,17 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_DRIVETRAIN_CONFIG,
   Drivetrain,
+  LIGHTWEIGHT_MOTORCYCLE_DRIVETRAIN_CONFIG,
+  PASSENGER_CAR_DRIVETRAIN_CONFIG,
+  SPORT_MOTORCYCLE_DRIVETRAIN_CONFIG,
   parseDrivetrainConfig,
 } from "../../src/engine/drivetrain";
 import {
   RotationalDynamics,
   rpmToRadPerSecond,
 } from "../../src/engine/dynamics";
+import { vEightPreset, vSixPreset } from "../../src/presets/automotive";
+import { evenlySpacedFourPreset } from "../../src/presets/multicylinder";
 import { singleCylinderPreset } from "../../src/presets/single-cylinder";
 
 function configuredVehicle(): Drivetrain {
@@ -67,7 +72,7 @@ describe("Drivetrain", () => {
     coupledEngine.setThrottle(0.55);
     for (let step = 0; step < 1_000; step += 1) {
       vehicle.advanceFixedStep(coupledEngine.getAngularVelocityRadPerSec());
-      coupledEngine.setLoadTorque(vehicle.getEngineLoadTorqueNm());
+      coupledEngine.setExternalTorqueNm(-vehicle.getEngineLoadTorqueNm());
       coupledEngine.advanceFixedStep();
       freeEngine.advanceFixedStep();
     }
@@ -138,8 +143,11 @@ describe("Drivetrain", () => {
   it("supports gear 6 with overdrive cruising characteristics and finite states", () => {
     expect(DEFAULT_DRIVETRAIN_CONFIG.gearRatios).toHaveLength(7);
     expect(DEFAULT_DRIVETRAIN_CONFIG.gearRatios[0]).toBe(0);
-    expect(DEFAULT_DRIVETRAIN_CONFIG.gearRatios[5]).toBe(3.4);
-    expect(DEFAULT_DRIVETRAIN_CONFIG.gearRatios[6]).toBe(2.8);
+    expect(DEFAULT_DRIVETRAIN_CONFIG.gearRatios[5]).toBe(5.8);
+    expect(DEFAULT_DRIVETRAIN_CONFIG.gearRatios[6]).toBe(5);
+    expect(DEFAULT_DRIVETRAIN_CONFIG.maxClutchTorqueNm).toBeGreaterThanOrEqual(
+      250,
+    );
 
     const vehicle = new Drivetrain();
     vehicle.setGear(6);
@@ -174,5 +182,145 @@ describe("Drivetrain", () => {
     expect(v6.getVehicleSpeedMps()).toBeGreaterThan(v5.getVehicleSpeedMps());
 
     expect(() => vehicle.setGear(7)).toThrow(RangeError);
+  });
+
+  it("reaches realistic 6th-gear WOT speeds for motorcycle and passenger-car presets", () => {
+    const simulateSixthGearWotKmh = (
+      engineConfig: typeof singleCylinderPreset.config,
+      drivetrainConfig: typeof DEFAULT_DRIVETRAIN_CONFIG,
+      shiftRpm: number,
+      totalSeconds: number,
+    ) => {
+      const dynamics = new RotationalDynamics(engineConfig, {
+        initialRpm: shiftRpm,
+      });
+      const drivetrain = new Drivetrain(drivetrainConfig);
+      let currentGear = 1;
+      drivetrain.setGear(currentGear);
+      drivetrain.setClutch(1);
+      dynamics.setThrottle(1);
+      const totalSteps = totalSeconds * 1_000;
+      for (let step = 0; step < totalSteps; step += 1) {
+        if (currentGear < 6 && dynamics.getRpm() >= shiftRpm) {
+          currentGear += 1;
+          drivetrain.setGear(currentGear);
+        }
+        drivetrain.advanceFixedStep(dynamics.getAngularVelocityRadPerSec());
+        dynamics.setExternalTorqueNm(-drivetrain.getEngineLoadTorqueNm());
+        dynamics.advanceFixedStep();
+      }
+      return {
+        gear: currentGear,
+        speedKmh: drivetrain.getVehicleSpeedMps() * 3.6,
+        rpm: dynamics.getRpm(),
+      };
+    };
+
+    const single = simulateSixthGearWotKmh(
+      singleCylinderPreset.config,
+      LIGHTWEIGHT_MOTORCYCLE_DRIVETRAIN_CONFIG,
+      5_200,
+      45,
+    );
+    const sport = simulateSixthGearWotKmh(
+      evenlySpacedFourPreset.config,
+      SPORT_MOTORCYCLE_DRIVETRAIN_CONFIG,
+      5_800,
+      60,
+    );
+    const v6 = simulateSixthGearWotKmh(
+      vSixPreset.config,
+      PASSENGER_CAR_DRIVETRAIN_CONFIG,
+      4_200,
+      60,
+    );
+    const v8 = simulateSixthGearWotKmh(
+      vEightPreset.config,
+      PASSENGER_CAR_DRIVETRAIN_CONFIG,
+      4_200,
+      60,
+    );
+    console.info(
+      JSON.stringify({
+        single,
+        sport,
+        v6,
+        v8,
+      }),
+    );
+
+    expect(single.gear).toBe(6);
+    expect(sport.gear).toBe(6);
+    expect(v6.gear).toBe(6);
+    expect(v8.gear).toBe(6);
+    expect(single.speedKmh).toBeGreaterThan(110);
+    expect(single.speedKmh).toBeLessThan(165);
+    expect(sport.speedKmh).toBeGreaterThan(135);
+    expect(v6.speedKmh).toBeGreaterThanOrEqual(180);
+    expect(v8.speedKmh).toBeGreaterThanOrEqual(180);
+    expect(Number.isFinite(single.rpm)).toBe(true);
+    expect(Number.isFinite(v8.rpm)).toBe(true);
+  });
+
+  it("applies bidirectional engine braking on throttle-off and downshift with finite values", () => {
+    const engine = new RotationalDynamics(vEightPreset.config, {
+      initialRpm: 4_500,
+    });
+    const brakedVehicle = new Drivetrain(PASSENGER_CAR_DRIVETRAIN_CONFIG);
+    let gear = 1;
+    brakedVehicle.setGear(gear);
+    brakedVehicle.setClutch(1);
+    engine.setThrottle(1);
+    for (let step = 0; step < 10_000; step += 1) {
+      if (gear < 4 && engine.getRpm() >= 5_800) {
+        gear += 1;
+        brakedVehicle.setGear(gear);
+      }
+      brakedVehicle.advanceFixedStep(engine.getAngularVelocityRadPerSec());
+      engine.setExternalTorqueNm(-brakedVehicle.getEngineLoadTorqueNm());
+      engine.advanceFixedStep();
+    }
+
+    const coastEngine = new RotationalDynamics(vEightPreset.config, {
+      initialRpm: engine.getRpm(),
+    });
+    const speedBeforeBrake = brakedVehicle.getVehicleSpeedMps();
+    expect(speedBeforeBrake).toBeGreaterThan(25);
+
+    // Downshift to 2nd gear and close throttle on braked pair; disengage clutch on coastEngine
+    brakedVehicle.setGear(2);
+    engine.setThrottle(0);
+    coastEngine.setThrottle(0);
+
+    let sawNegativeLoad = false;
+    for (let step = 0; step < 3_000; step += 1) {
+      brakedVehicle.advanceFixedStep(engine.getAngularVelocityRadPerSec());
+      if (brakedVehicle.getEngineLoadTorqueNm() < 0) sawNegativeLoad = true;
+      engine.setExternalTorqueNm(-brakedVehicle.getEngineLoadTorqueNm());
+      engine.advanceFixedStep();
+      coastEngine.advanceFixedStep();
+    }
+
+    expect(sawNegativeLoad).toBe(true);
+    expect(brakedVehicle.getVehicleSpeedMps()).toBeLessThan(speedBeforeBrake);
+    expect(engine.getRpm()).toBeGreaterThan(coastEngine.getRpm() + 500);
+    expect(Number.isFinite(engine.getRpm())).toBe(true);
+    expect(Number.isFinite(brakedVehicle.getVehicleSpeedMps())).toBe(true);
+    expect(Number.isFinite(brakedVehicle.getEngineLoadTorqueNm())).toBe(true);
+
+    // Extreme stiffness and clutch capacity remain finite
+    const extreme = new Drivetrain({
+      ...PASSENGER_CAR_DRIVETRAIN_CONFIG,
+      clutchStiffnessNmPerRadPerSec: 10_000,
+      maxClutchTorqueNm: 100_000,
+    });
+    extreme.setGear(1);
+    extreme.setClutch(1);
+    for (let step = 0; step < 500; step += 1) {
+      extreme.advanceFixedStep(rpmToRadPerSecond(6_500));
+    }
+    extreme.advanceFixedStep(0);
+    expect(Number.isFinite(extreme.getVehicleSpeedMps())).toBe(true);
+    expect(Number.isFinite(extreme.getEngineLoadTorqueNm())).toBe(true);
   });
 });

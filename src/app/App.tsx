@@ -84,6 +84,9 @@ export function App() {
   const [vehicleMassKg, setVehicleMassKg] = useState(() =>
     String(snapshot.drivetrainConfig.vehicleMassKg),
   );
+  const [maxClutchTorqueNm, setMaxClutchTorqueNm] = useState(() =>
+    String(snapshot.drivetrainConfig.maxClutchTorqueNm),
+  );
   const [gearRatios, setGearRatios] = useState(() =>
     snapshot.drivetrainConfig.gearRatios.slice(1).map(String),
   );
@@ -303,6 +306,15 @@ export function App() {
       setDraftConfig(result.value);
       setPhases(phaseValues(result.value));
       setValidationIssues([]);
+      const drivetrainResult = controller.stageDrivetrainConfig(
+        preset.drivetrain,
+      );
+      if (drivetrainResult.ok) {
+        setVehicleMassKg(String(drivetrainResult.value.vehicleMassKg));
+        setMaxClutchTorqueNm(String(drivetrainResult.value.maxClutchTorqueNm));
+        setGearRatios(drivetrainResult.value.gearRatios.slice(1).map(String));
+        setDrivetrainIssues([]);
+      }
     },
     [controller],
   );
@@ -343,6 +355,10 @@ export function App() {
       ...snapshot.drivetrainConfig,
       vehicleMassKg:
         vehicleMassKg.trim() === "" ? Number.NaN : Number(vehicleMassKg),
+      maxClutchTorqueNm:
+        maxClutchTorqueNm.trim() === ""
+          ? Number.NaN
+          : Number(maxClutchTorqueNm),
       gearRatios: [
         0,
         ...gearRatios.map((ratio) =>
@@ -352,12 +368,19 @@ export function App() {
     });
     if (result.ok) {
       setVehicleMassKg(String(result.value.vehicleMassKg));
+      setMaxClutchTorqueNm(String(result.value.maxClutchTorqueNm));
       setGearRatios(result.value.gearRatios.slice(1).map(String));
       setDrivetrainIssues([]);
     } else if ("issues" in result) {
       setDrivetrainIssues(result.issues);
     }
-  }, [controller, gearRatios, snapshot.drivetrainConfig, vehicleMassKg]);
+  }, [
+    controller,
+    gearRatios,
+    maxClutchTorqueNm,
+    snapshot.drivetrainConfig,
+    vehicleMassKg,
+  ]);
 
   const isStartingOrRunning =
     snapshot.status === "starting" || snapshot.status === "running";
@@ -712,6 +735,27 @@ export function App() {
                     }
                     onChange={(event) => {
                       setVehicleMassKg(event.target.value);
+                      setDrivetrainIssues([]);
+                    }}
+                  />
+                </label>
+                <label className="phase-control" htmlFor="max-clutch-torque">
+                  <span>Max clutch torque (N m)</span>
+                  <input
+                    id="max-clutch-torque"
+                    type="number"
+                    min="0"
+                    max="100000"
+                    step="1"
+                    value={maxClutchTorqueNm}
+                    disabled={!canStageDrivetrainConfig}
+                    aria-invalid={
+                      drivetrainIssues.some((issue) =>
+                        issue.path.includes("maxClutchTorqueNm"),
+                      ) || undefined
+                    }
+                    onChange={(event) => {
+                      setMaxClutchTorqueNm(event.target.value);
                       setDrivetrainIssues([]);
                     }}
                   />

@@ -15,7 +15,7 @@ export interface DrivetrainState {
   readonly gear: number;
   readonly clutchCoupling: number;
   readonly vehicleSpeedMps: number;
-  /** Non-negative resisting torque to pass to the engine dynamics. */
+  /** Signed resisting torque on the engine (positive when driving wheels, negative during engine braking). */
   readonly engineLoadTorqueNm: number;
 }
 
@@ -28,15 +28,40 @@ export type DrivetrainConfigResult =
   | { readonly ok: true; readonly value: DrivetrainConfig }
   | { readonly ok: false; readonly issues: readonly DrivetrainConfigIssue[] };
 
-export const DEFAULT_DRIVETRAIN_CONFIG: DrivetrainConfig = Object.freeze({
-  gearRatios: Object.freeze([0, 11.5, 7.5, 5.4, 4.2, 3.4, 2.8]),
-  vehicleMassKg: 320,
-  wheelRadiusM: 0.31,
-  rollingResistanceN: 45,
+export const LIGHTWEIGHT_MOTORCYCLE_DRIVETRAIN_CONFIG: DrivetrainConfig =
+  Object.freeze({
+    gearRatios: Object.freeze([0, 14.5, 10.5, 8.2, 6.8, 5.8, 5.0]),
+    vehicleMassKg: 190,
+    wheelRadiusM: 0.31,
+    rollingResistanceN: 30,
+    aerodynamicDragNPerMpsSquared: 0.32,
+    clutchStiffnessNmPerRadPerSec: 4,
+    maxClutchTorqueNm: 300,
+  });
+
+export const SPORT_MOTORCYCLE_DRIVETRAIN_CONFIG: DrivetrainConfig =
+  Object.freeze({
+    gearRatios: Object.freeze([0, 13.5, 9.8, 7.6, 6.2, 5.2, 4.5]),
+    vehicleMassKg: 230,
+    wheelRadiusM: 0.31,
+    rollingResistanceN: 35,
+    aerodynamicDragNPerMpsSquared: 0.32,
+    clutchStiffnessNmPerRadPerSec: 4,
+    maxClutchTorqueNm: 300,
+  });
+
+export const PASSENGER_CAR_DRIVETRAIN_CONFIG: DrivetrainConfig = Object.freeze({
+  gearRatios: Object.freeze([0, 12.5, 7.6, 5.1, 3.8, 3.0, 2.5]),
+  vehicleMassKg: 1450,
+  wheelRadiusM: 0.33,
+  rollingResistanceN: 160,
   aerodynamicDragNPerMpsSquared: 0.42,
-  clutchStiffnessNmPerRadPerSec: 2,
-  maxClutchTorqueNm: 25,
+  clutchStiffnessNmPerRadPerSec: 6,
+  maxClutchTorqueNm: 400,
 });
+
+export const DEFAULT_DRIVETRAIN_CONFIG: DrivetrainConfig =
+  LIGHTWEIGHT_MOTORCYCLE_DRIVETRAIN_CONFIG;
 
 const LIMITS = {
   vehicleMassKg: [1, 100_000],
@@ -183,17 +208,17 @@ export class Drivetrain {
     const ratio = this.config.gearRatios[this.gear] ?? 0;
     const wheelAngularVelocity =
       this.vehicleSpeedMps / this.config.wheelRadiusM;
-    const slip = Math.max(
-      0,
-      engineAngularVelocityRadPerSec - wheelAngularVelocity * ratio,
-    );
+    const slip = engineAngularVelocityRadPerSec - wheelAngularVelocity * ratio;
     const transferTorque =
       ratio === 0 || this.clutchCoupling === 0
         ? 0
         : this.clutchCoupling *
-          Math.min(
-            this.config.maxClutchTorqueNm,
-            slip * this.config.clutchStiffnessNmPerRadPerSec,
+          Math.max(
+            -this.config.maxClutchTorqueNm,
+            Math.min(
+              this.config.maxClutchTorqueNm,
+              slip * this.config.clutchStiffnessNmPerRadPerSec,
+            ),
           );
     const resistance =
       this.config.rollingResistanceN +

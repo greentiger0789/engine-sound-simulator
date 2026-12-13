@@ -144,6 +144,80 @@ describe("EngineAudioProcessor", () => {
     );
   });
 
+  it("applies engine braking through the product worklet when throttle closes in gear", async () => {
+    vi.stubGlobal("sampleRate", 48_000);
+    await import("../../src/audio/worklets/engine-audio-processor");
+    const makeProcessor = () =>
+      new registeredProcessor!({
+        processorOptions: {
+          requestId: "engine-brake",
+          config: {
+            version: 1,
+            snapshot: structuredClone(singleCylinderPreset.config),
+            drivetrain: DEFAULT_DRIVETRAIN_CONFIG,
+            drivetrainGear: 1,
+          },
+        } satisfies EngineAudioProcessorOptions,
+      });
+    const braked = makeProcessor();
+    const coasting = makeProcessor();
+    // Accelerate both identically in 1st gear for 3 seconds so wheel speed >> idle
+    for (let block = 0; block < 1_125; block += 1) {
+      for (const proc of [braked, coasting]) {
+        const output = new Float32Array(128);
+        proc.process([], [[output]], {
+          throttle: new Float32Array([1]),
+          gain: new Float32Array([1]),
+          loadTorqueNm: new Float32Array([0]),
+          clutch: new Float32Array([1]),
+        });
+      }
+    }
+    // Cut throttle; keep clutch engaged on braked, disengage on coasting
+    for (let block = 0; block < 500; block += 1) {
+      const brakedOut = new Float32Array(128);
+      braked.process([], [[brakedOut]], {
+        throttle: new Float32Array([0]),
+        gain: new Float32Array([1]),
+        loadTorqueNm: new Float32Array([0]),
+        clutch: new Float32Array([1]),
+      });
+      const coastOut = new Float32Array(128);
+      coasting.process([], [[coastOut]], {
+        throttle: new Float32Array([0]),
+        gain: new Float32Array([1]),
+        loadTorqueNm: new Float32Array([0]),
+        clutch: new Float32Array([0]),
+      });
+      expect([...brakedOut].every(Number.isFinite)).toBe(true);
+    }
+    const lastTelemetry = (processor: ProcessorInstance) =>
+      processor.port.messages
+        .filter(
+          (
+            message,
+          ): message is {
+            type: "telemetry";
+            rpm: number;
+            vehicleSpeedMps: number;
+          } =>
+            typeof message === "object" &&
+            message !== null &&
+            "type" in message &&
+            message.type === "telemetry",
+        )
+        .at(-1)!;
+    expect(lastTelemetry(braked).vehicleSpeedMps).toBeLessThan(
+      lastTelemetry(coasting).vehicleSpeedMps,
+    );
+    expect(lastTelemetry(braked).rpm).toBeGreaterThan(
+      lastTelemetry(coasting).rpm,
+    );
+    expect(braked.port.messages).not.toContainEqual(
+      expect.objectContaining({ type: "fatal-error" }),
+    );
+  });
+
   it("rejects invalid vehicle settings at the worklet boundary", async () => {
     vi.stubGlobal("sampleRate", 48_000);
     await import("../../src/audio/worklets/engine-audio-processor");

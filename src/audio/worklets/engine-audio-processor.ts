@@ -144,8 +144,9 @@ export class EngineAudioProcessor extends AudioWorkletProcessor {
           runtime.dynamics.getAngularVelocityRadPerSec(),
           sampleRate,
         );
-        runtime.dynamics.setLoadTorque(
-          frameLoadTorque + runtime.drivetrain.getEngineLoadTorqueNm(),
+        runtime.dynamics.setLoadTorque(frameLoadTorque);
+        runtime.dynamics.setExternalTorqueNm(
+          -runtime.drivetrain.getEngineLoadTorqueNm(),
         );
         this.normalizedLoad[frame] = frameLoadTorque / MAX_LOAD_TORQUE_NM;
         runtime.dynamics.advanceRealtimeFrame(sampleRate);
