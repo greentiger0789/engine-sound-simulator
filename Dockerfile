@@ -16,7 +16,7 @@ FROM tooling AS e2e-harness
 
 RUN npm run build:e2e-harness
 
-FROM mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5 AS e2e
+FROM mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe AS e2e
 
 WORKDIR /workspace
 COPY package.json package-lock.json ./
